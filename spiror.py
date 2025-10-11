@@ -146,22 +146,26 @@ def SimSites(sim_params):
     linetypes = ['-','--','-.',':']
     fig, axs = plt.subplots(N_sites, 1)
     for i,site in enumerate(sites):
+        if N_sites > 1:
+            axs_ = axs[i]
+        else:
+            axs_ = axs
         for j,strain in enumerate(site.strains):
-            axs[i].semilogy(times,strain.Pseries_fucus+strain.Pseries_asco,strain.color+linetypes[0],label=strain.label)
-            axs[i].semilogy(times,strain.Pseries_fucus,strain.color+linetypes[1])
-            axs[i].semilogy(times,strain.Pseries_asco,strain.color+linetypes[2])
-        axs[i].axhline(y=site.carrying_cap, color='gray', linestyle='-')
-        axs[i].set_ylabel(f'Site {site.label}')
-        axs[i].grid(True)
-        axs[i].legend()
-        axs[i].set_ylim(0.001*site.carrying_cap,1.2*site.carrying_cap)
+            axs_.semilogy(times,strain.Pseries_fucus+strain.Pseries_asco,strain.color+linetypes[0],label=strain.label)
+            axs_.semilogy(times,strain.Pseries_fucus,strain.color+linetypes[1])
+            axs_.semilogy(times,strain.Pseries_asco,strain.color+linetypes[2])
+        axs_.axhline(y=site.carrying_cap, color='gray', linestyle='-')
+        axs_.set_ylabel(f'Site {site.label}')
+        axs_.grid(True)
+        axs_.legend()
+        axs_.set_ylim(0.001*site.carrying_cap,1.2*site.carrying_cap)
 
         #total_fucus_adults = np.zeros(timesteps)
         #total_asco_adults = np.zeros(timesteps)
         #for strain in site.strains:
         #    total_fucus_adults += strain.Pseries_fucus
         #    total_asco_adults += strain.Pseries_asco
-        #axs[i].semilogy(timesteps, total_fucus_adultsstrain1_site1_1+strain1_site1_2,'k',
+        #axs_.semilogy(timesteps, total_fucus_adultsstrain1_site1_1+strain1_site1_2,'k',
         #        times, strain2_site1_1+strain2_site1_2,'b',
         #        times, strain3_site1_1+strain3_site1_2,'g')
 
