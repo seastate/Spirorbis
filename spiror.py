@@ -50,25 +50,24 @@ class SimParams:
     """
     Parameters container for Spirorbis competition simulations, for a single site (habitat type).
     """
-    def __init__(self,A_openwater = 10**5,exchange_rate = 0.2,timesteps = 4 * 10**2,plot_interval = 20,sites=[]):
+    def __init__(self,exchange = 0.,timesteps = 4 * 10**2,plot_interval = 20,sites=[]):
         # Sites to be simulated
         self.sites = sites
         # Rates of exchange of water between environments (fraction of sites' water mixed per day)
-        self.exchange_rate = exchange_rate
-        self.A_openwater = A_openwater # a scaling factor for larval exchange between sites
+        self.exchange = exchange
         self.timesteps = timesteps # Number of time units for the simulation to run
         self.plot_interval = plot_interval     #   Intervals at which to plot data
 
         
 def SimSites(sim_params):
     """
-    A function to parameterize and execute simulations of comptetition between strains of Spirorbis, on one site (habitat type).
+    A function to parameterize and execute simulations of competition between strains of Spirorbis
+    on multiple sites (habitat types).
     """
 
     sites = sim_params.sites
-    exchange_rate = sim_params.exchange_rate
-    timesteps = sim_params.exchange_rate
-    A_openwater = sim_params.A_openwater # a scaling factor for larval exchange between sites
+    exchange = sim_params.exchange
+    timesteps = sim_params.exchange
     timesteps = sim_params.timesteps # Number of time units for the simulation to run
     plot_interval = sim_params.plot_interval     #   Intervals at which to plot data    
     #
@@ -101,9 +100,6 @@ def SimSites(sim_params):
                 strain.Pseries_fucus[timestep+1] = strain.Pseries_fucus[timestep]
                 strain.Pseries_asco[timestep+1] = strain.Pseries_asco[timestep]
                 strain.Pseries_larvae[timestep+1] = strain.Pseries_larvae[timestep]
-                #strain.Pseries_fucus[timestep+1] = (1 - site.mortality_fucus) * strain.Pseries_fucus[timestep]
-                #strain.Pseries_asco[timestep+1] = (1 - site.mortality_asco) * strain.Pseries_asco[timestep]
-                #strain.Pseries_larvae[timestep+1] = (1 - site.mortality_larvae) * strain.Pseries_larvae[timestep]
             #Check if a catastrophe occured.  If so, adults on all substrates die...
             if np.random.rand(1) < site.cat:
                 for strain in site.strains:
@@ -136,12 +132,37 @@ def SimSites(sim_params):
             # Add larvae produced at timestep+1
             for strain in site.strains:
                 strain.Pseries_larvae[timestep+1] += strain.larval_production
+
+            # Exchange larvae among sites, parameterized in units of carrying capacity. It's assumed that:
+            #  1) the strains have distinct labels, so that a dictionary based on strain labels correctly assigns larvae
+            #  2) larvae from all sites are mixed into a common pool, from which they are reallocated to the sites
+            #  3) the fraction of larvae from a given site going into the pool is exchange/carrying_cap; that is,
+            #     if larvae occupy water volume proportional to carrying capacity then volume equal to exchange is
+            #     mixed into and then drawn from the pool.
+            count = 0
+            # initialize a dictionary; the loop is usually not necessary to is done in case sites have initially
+            # different larval strains
+            pool = {}
+            for site in sites:
+                for strain in site.strains:
+                    pool[strain.label] = 0.
+            # Put larvae from the site into the pool
+            for site in sites:
+                for strain in site.strains:
+                    transfer_larvae = exchange/site.carrying_cap * strain.Pseries_larvae[timestep]
+                    pool[strain.label] += transfer_larvae
+                    strain.Pseries_larvae[timestep] -= transfer_larvae
+            # Put larvae from the pool back into the site; equal fractions of the pool go to each site
+            # because equal amount of water are exchanged
+            for site in sites:
+                for strain in site.strains:
+                    strain.Pseries_larvae[timestep] += 1./N_sites * pool[strain.label]
+
     # Update the final adult population records by imposing mortality
     for site in sites:
         for strain in site.strains:
             strain.Pseries_fucus[-1] *= (1 - site.mortality_fucus)
             strain.Pseries_asco[-1] *= (1 - site.mortality_asco)
-
     # Graphs of final results
     linetypes = ['-','--','-.',':']
     fig, axs = plt.subplots(N_sites, 1)
